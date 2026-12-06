@@ -69,13 +69,15 @@ export default function QueuePage() {
       <section className="ticket" aria-live="polite">
         <span className="ticket-label">Now serving</span>
         <span className="ticket-number">
-          {serving ?? (lastDone !== null ? lastDone : "-")}
+          {serving ?? "-"}
         </span>
         <span className="ticket-note">
           {serving !== null
             ? `${waiting.length} waiting after this number`
             : loaded
-              ? "No one is being called right now"
+              ? lastDone !== null
+                ? `No one is being called right now. Last number finished: ${lastDone}`
+                : "No one is being called right now"
               : "Loading the queue"}
         </span>
       </section>
