@@ -36,7 +36,7 @@ function BookForm({ userId }: { userId: string }) {
           .from("appointments")
           .select("*")
           .eq("patient_id", userId)
-          .in("status", ["booked", "arrived", "called"])
+          .in("status", ["booked", "arrived", "called", "cancelled"])
           .order("slot_time"),
       ]);
       if (!active) return;
@@ -84,6 +84,22 @@ function BookForm({ userId }: { userId: string }) {
     if (error) setMessage({ kind: "error", text: error.message });
     else {
       setMessage({ kind: "success", text: "Booking cancelled." });
+      setVersion((v) => v + 1);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm("Delete this cancelled booking? This cannot be undone.")) return;
+    const { data, error } = await supabase
+      .from("appointments")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    if (error) setMessage({ kind: "error", text: error.message });
+    else if (!data || data.length === 0)
+      setMessage({ kind: "error", text: "This booking could not be deleted." });
+    else {
+      setMessage({ kind: "success", text: "Cancelled booking deleted." });
       setVersion((v) => v + 1);
     }
   }
@@ -184,6 +200,14 @@ function BookForm({ userId }: { userId: string }) {
                           onClick={() => cancel(a.id)}
                         >
                           Cancel booking
+                        </button>
+                      )}
+                      {a.status === "cancelled" && (
+                        <button
+                          className="btn btn-small btn-danger"
+                          onClick={() => remove(a.id)}
+                        >
+                          Delete booking
                         </button>
                       )}
                     </td>
