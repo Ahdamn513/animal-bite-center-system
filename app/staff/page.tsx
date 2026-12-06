@@ -119,6 +119,19 @@ function Dashboard() {
   const cancel = (a: Appointment) =>
     run(supabase.from("appointments").update({ status: "cancelled" }).eq("id", a.id));
 
+  async function remove(a: Appointment) {
+    if (!window.confirm(`Delete the entry for ${patientName(a)}? This cannot be undone.`)) return;
+    const { data, error } = await supabase
+      .from("appointments")
+      .delete()
+      .eq("id", a.id)
+      .select("id");
+    if (error) setError(error.message);
+    else if (!data || data.length === 0) setError("This entry could not be deleted.");
+    else setError(null);
+    refresh();
+  }
+
   const waiting = rows
     .filter((r) => r.status === "arrived")
     .sort((a, b) => (a.queue_number ?? 0) - (b.queue_number ?? 0));
@@ -252,6 +265,11 @@ function Dashboard() {
                         {a.status === "arrived" && (
                           <button className="btn btn-small btn-primary" onClick={() => call(a)}>
                             Call
+                          </button>
+                        )}
+                        {(a.status === "arrived" || a.status === "cancelled") && (
+                          <button className="btn btn-small btn-danger" onClick={() => remove(a)}>
+                            Delete
                           </button>
                         )}
                         {a.status === "called" && (
